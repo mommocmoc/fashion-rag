@@ -25,15 +25,28 @@ gcloud artifacts repositories create fashion-rag-repo \
 # 3. Docker 이미지 빌드 및 Cloud Build 전송
 gcloud builds submit --tag asia-northeast3-docker.pkg.dev/YOUR_GCP_PROJECT_ID/fashion-rag-repo/app:latest .
 
-# 4. Cloud Run 배포 (PORT=8080 및 환경변수 포함)
-gcloud run deploy fashion-rag-service \
-    --image=asia-northeast3-docker.pkg.dev/YOUR_GCP_PROJECT_ID/fashion-rag-repo/app:latest \
+# 4. Cloud Run 배포 (GCP Secret Manager 연동)
+
+Secret Manager에 등록된 `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `GCS_BUCKET_NAME`, `GCS_BASE_URL` 비밀을 Cloud Run 서비스에 환경변수로 자동 매핑합니다:
+
+```bash
+# A. Cloud Run 기본 서비스 계정에 Secret Manager Accessor 권한 부여 (1회 필수)
+PROJECT_NUMBER=$(gcloud projects describe fashionrag --format='value(projectNumber)')
+
+gcloud projects add-iam-policy-binding fashionrag \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="roles/secretmanager.secretAccessor"
+
+# B. Secret Manager 보안 비밀을 환경변수로 자동 연동하여 배포
+gcloud run deploy fashion-rag \
+    --image=asia-northeast3-docker.pkg.dev/fashionrag/fashion-rag-repo/app:latest \
     --region=asia-northeast3 \
     --platform=managed \
     --port=8080 \
     --timeout=300s \
     --allow-unauthenticated \
-    --set-env-vars="GEMINI_API_KEY=your_key,QDRANT_URL=https://your-cluster.cloud.qdrant.io:6333,QDRANT_API_KEY=your_qdrant_key"
+    --set-secrets="GEMINI_API_KEY=GEMINI_API_KEY:latest,QDRANT_URL=QDRANT_URL:latest,QDRANT_API_KEY=QDRANT_API_KEY:latest,GCS_BUCKET_NAME=GCS_BUCKET_NAME:latest,GCS_BASE_URL=GCS_BASE_URL:latest"
+```
 ```
 
 ---
