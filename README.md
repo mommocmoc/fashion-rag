@@ -9,6 +9,10 @@
 > **AI 에이전트 엔지니어 포트폴리오 프로젝트**  
 > 텍스트/이미지 쿼리에 대해 **Gemini Embedding 2**, **Qdrant Named Vectors**, **LangGraph 기반 Agentic Self-Correction**, 그리고 **LLM Reranker**를 활용하여 고품질 패션 스타일링을 추천하는 지능형 RAG 에이전트 시스템입니다.
 
+<p align="center">
+  <img src="assets/fashion-rag-preview.png" alt="FashionRAG Web UI & Eval Dashboard Preview" width="100%">
+</p>
+
 ---
 
 ## 🌟 주요 특징 (Key Features)
