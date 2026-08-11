@@ -1,4 +1,5 @@
 import os
+import json
 import shutil
 from pathlib import Path
 from typing import Optional
@@ -120,8 +121,14 @@ async def chat_endpoint(
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/eval")
-async def eval_endpoint():
+async def eval_endpoint(run_fresh: bool = False):
     try:
+        results_path = Path("eval/results.json")
+        if not run_fresh and results_path.exists():
+            with open(results_path, "r", encoding="utf-8") as f:
+                cached_data = json.load(f)
+            return JSONResponse(content=cached_data)
+            
         agent = get_agent()
         summary = run_evaluation(agent=agent)
         return JSONResponse(content=summary)
