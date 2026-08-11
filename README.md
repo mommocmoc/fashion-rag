@@ -137,6 +137,16 @@ PYTHONPATH=. .venv/bin/python eval/run_eval.py
 
 ---
 
+## 🚀 배포 가이드 (Deployment Guide)
+
+본 프로젝트는 Docker 및 GCP Cloud Run / Render 플랫폼 지원을 포함하고 있습니다. 상세한 프로덕션 클라우드 배포 과정은 **[DEPLOY.md](DEPLOY.md)** 가이드를 참조하세요.
+
+- **[GCP Cloud Run 배포 가이드](DEPLOY.md#1--gcp-cloud-run-배포-추천)**
+- **[Render / Railway 원클릭 클라우드 배포](DEPLOY.md#2-️-render--railway-원클릭-배포)**
+- **[Docker Compose 컨테이너 배포](DEPLOY.md#3--docker--docker-compose-로컬-배포)**
+
+---
+
 ## 📦 데이터셋 안내 및 저작권 표기 (Dataset & Attribution)
 
 본 프로젝트는 비상업적 연구, 교육 및 에이전트 포트폴리오 시연 목적으로 Kaggle에 공개된 **Fashion Product Images Dataset (Small 및 Full 고화질 버전)**을 활용하고 있습니다.

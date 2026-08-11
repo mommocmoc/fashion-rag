@@ -1,6 +1,18 @@
 version: '3.8'
 
 services:
+  app:
+    build: .
+    container_name: fashion_rag_app
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - QDRANT_URL=${QDRANT_URL}
+      - QDRANT_API_KEY=${QDRANT_API_KEY}
+      - DATA_DIR=${DATA_DIR:-/app/data}
+    restart: unless-stopped
+
   qdrant:
     image: qdrant/qdrant:latest
     container_name: fashion_qdrant
