@@ -158,8 +158,9 @@ document.addEventListener("DOMContentLoaded", () => {
         msgDiv.className = "message system-msg";
 
         let productGridHtml = "";
-        if (items && items.length > 0) {
-            productGridHtml = `<div class="product-grid">` + items.map(item => {
+        const displayItems = items ? items.slice(0, 4) : [];
+        if (displayItems.length > 0) {
+            productGridHtml = `<div class="product-grid">` + displayItems.map(item => {
                 const gcsBucket = "fashion-rag-images-bucket";
                 const imgUrl = item.image_url || (item.id ? `https://storage.googleapis.com/${gcsBucket}/images/${item.id}.jpg` : `/dataset-images/${item.id}.jpg`);
                 const displayScore = item.rerank_score !== undefined ? item.rerank_score.toFixed(2) : (item.score ? item.score.toFixed(2) : '0.00');

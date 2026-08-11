@@ -300,8 +300,9 @@ Instructions:
             self._add_log(state, "Generator Node", "Generated fallback response.")
             return state
             
+        top_items = items[:4]
         lines = [f"✨ **'{original_query}' 추천 스타일링 결과입니다!**\n"]
-        for idx, item in enumerate(items[:4], 1):
+        for idx, item in enumerate(top_items, 1):
             name = item.get("name", "Fashion Item")
             cat = item.get("category", "")
             subcat = item.get("subcategory", "")
@@ -314,8 +315,9 @@ Instructions:
             lines.append(f"   - 💡 추천 분석: {desc}")
             lines.append(f"   - 🎯 스타일 적합도: `{score:.2f}`\n")
             
+        state["retrieved_items"] = top_items
         state["final_response"] = "\n".join(lines)
-        self._add_log(state, "Generator Node", f"Response generated with {len(items)} product cards.")
+        self._add_log(state, "Generator Node", f"Response generated with Top-{len(top_items)} product cards.")
         return state
 
     def _should_continue(self, state: AgentState) -> str:
@@ -368,6 +370,6 @@ Instructions:
             "query": final_state["query"],
             "query_type": final_state["query_type"],
             "response": final_state["final_response"],
-            "items": final_state["retrieved_items"],
+            "items": final_state["retrieved_items"][:4],
             "logs": final_state["reasoning_logs"]
         }
