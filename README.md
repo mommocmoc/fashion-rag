@@ -13,18 +13,21 @@
 
 ## 🌟 주요 특징 (Key Features)
 
-1. **멀티모달 통합 벡터 공간 (Multi-View Vector Space)**
-   - Gemini Embedding 2 (`gemini-embedding-2`)를 활용하여 텍스트 쿼리, 이미지 쿼리, 결합 쿼리(Image+Text)를 동일한 768 차원 공간에 매핑.
-   - Qdrant Vector DB의 **3 Named Vectors** (`text_vector`, `image_vector`, `image_text_multi_vector`) 구축 및 Dynamic Payload Filter 지원.
-2. **LangGraph 기반 Agentic Self-Correction 워크플로우**
-   - **Router Node**: Gemini 3.5 Flash-Lite를 통한 자연어 쿼리 의도(Intent) 파악 및 메타데이터 필터 조건 자동 추출.
-   - **LLM Reranker Node**: 검색된 Candidate Item 10개에 대해 쿼리와의 계절감, TPO, 스타일 매칭 점수(`0.0 ~ 1.0`) 및 **한 줄 패션 스타일링 추천 이유** 동적 생성.
-   - **Evaluator & Self-Correction Node**: 검색 결과 품질 미달 시 자동으로 필터 조건을 완화하고 재검색(Self-Correction Loop, 최대 2회 리트라이).
-3. **정량적 평가 파이프라인 (Eval Harness)**
-   - 30개 복합 패션 벤치마크 쿼리 세트 기반의 자동화 평가 하네스 구축.
-   - `Category Precision@1`, `MRR@5` (Mean Reciprocal Rank), `NDCG@5` (Normalized Discounted Cumulative Gain), 및 Latency P50/P95 측정 후 대시보드 리포팅.
+1. **3 Named Vectors 기반 동적 멀티뷰 벡터 공간 (Dynamic Multi-View Vector Space)**
+   - Qdrant DB에 **3가지 독립 Named Vectors** (`text_vector`, `image_vector`, `image_text_multi_vector`)를 사전 구축.
+   - 유저의 입력 타입에 따라 에이전트가 최적의 벡터 공간으로 **동적 전환(Dynamic Vector Switching)**:
+     - 📝 **Pure Text Query**: `text_vector` 타겟 검색
+     - 🖼️ **Image-Only Query**: `image_vector` 타겟 검색
+     - 🎨 **Multimodal (Text+Image) Query**: Gemini 2 결합 벡터 `image_text_multi_vector` 타겟 검색
+2. **LangGraph 기반 Agentic Self-Correction & LLM Vision Intent Router**
+   - **Router Node**: Gemini 3.5 Flash-Lite Vision을 사용하여 유저 입력(자연어/비전)을 Pydantic `ParsedFashionIntent` (`masterCategory`, `subCategory`, `gender`, `baseColour`) 정형 메타데이터 헤더로 구조화 파싱 및 Dynamic Payload Filter 생성.
+   - **LLM Reranker Node**: Candidate Top 10개 후보에 대해 계절감, TPO, 스타일 매칭 점수(`0.0 ~ 1.0`) 및 **한 줄 패션 스타일 추천 이유(Reasoning Trace)** 동적 생성.
+   - **Evaluator Node**: 품질 미달 시 Dynamic Filter 조건 자동 완화 및 재검색(Self-Correction Loop).
+3. **독립 노드별 정량 평가 하네스 (Node-wise Granular Eval Harness)**
+   - 90개 다국어(KR 15, EN 15) & 리얼리스틱 멀티모달 벤치마크 쿼리 세트 구축.
+   - 파이프라인의 각 노드(Node 1: Intent Parsing Accuracy, Node 2: Candidate Hit-Rate@10, Node 3: LLM Reranker Precision/MRR/NDCG)별 **독립 정량 지표 산출**.
 4. **웹 대시보드 & Real-time Agent Reasoning Trace UI**
-   - 에이전트의 판단 스텝(`Router` ➔ `Search` ➔ `Reranker` ➔ `Evaluator`)과 Reranker 점수를 실시간 아코디언 및 상품 카드로 시각화.
+   - 에이전트 판단 과정(`Router` ➔ `Search` ➔ `Reranker` ➔ `Evaluator`)과 Reranker 점수를 실시간 아코디언 및 상품 카드로 시각화.
 
 ---
 
@@ -32,13 +35,17 @@
 
 ```mermaid
 graph TD
-    User([👤 User / Multi-modal Query]) --> Router[🧠 Router Node: LLM Intent Parser]
-    Router -->|Query & Dynamic Filters| Search[🔍 Search Node: Qdrant Vector Store]
-    Search -->|Top 10 Candidate Items| Reranker[✨ Reranker Node: LLM Stylist Reranker]
-    Reranker -->|Ranked Items + Reasoning| Evaluator[💚 Evaluator Node: Quality & Score Check]
+    User([👤 User Query: Text / Image / Multimodal]) --> Router[🧠 Router Node: Gemini 3.5 Flash-Lite Vision Intent Parser]
+    
+    Router -->|Query Type: Text| SearchText[📝 Search Node: Qdrant text_vector]
+    Router -->|Query Type: Image| SearchImg[🖼️ Search Node: Qdrant image_vector]
+    Router -->|Query Type: Multimodal| SearchMulti[🎨 Search Node: Qdrant image_text_multi_vector]
+    
+    SearchText & SearchImg & SearchMulti -->|Top 10 Candidate Items| Reranker[✨ Reranker Node: LLM Stylist Reranker]
+    Reranker -->|Ranked Items + Reasoning Trace| Evaluator[💚 Evaluator Node: Quality & Score Check]
     
     Evaluator -->|Quality Pass| Generator[🎨 Generator Node: Response & Card Synth]
-    Evaluator -->|Quality Low: Retry| Router
+    Evaluator -->|Quality Low: Retry| SearchText
     
     Generator --> Response([💬 Final Styling Recommendation & UI Output])
 ```
@@ -52,19 +59,17 @@ graph TD
 | RAG 파이프라인 노드 | 독립 평가 지표 (Node-wise Metrics) | 측정 성적 (Score) | 엔지니어링 의의 및 설명 |
 | :--- | :--- | :---: | :--- |
 | **🧠 Node 1: Router / Intent Parser** | **Category Extraction Accuracy**<br>**Subcategory Extraction Accuracy**<br>**Color Extraction Accuracy** | **`98.9%`** (89/90)<br>**`91.1%`** (82/90)<br>**`80.0%`** (72/90) | Gemini Vision이 입력을 분석하여 Pydantic `styles.csv` 메타데이터 헤더로 정형 추출하는 정밀도 |
-| **📦 Node 2: Retrieval & Filter** | **Candidate Pool Hit-Rate@10**<br>| **Master Category Match Rate** | **`98.9%` (89/90)** | 전체 90개 쿼리의 상위 카테고리(Apparel, Footwear, Accessories) 일치율 |
-| **Sub-Category Match Rate** | **`90.0%` (81/90)** | 세부 카테고리(Topwear, Bottomwear, Shoes, Bags 등) 일치율 |
-| **Base Colour Match Rate** | **`80.0%` (72/90)** | 기본 색상(Black, Blue, White, Navy 등) 일치율 |
-| **Mean Reciprocal Rank (MRR@5)** | **`0.989`** | 첫 번째 정답 상품이 노출되는 순위 역수의 평균 |
-| **Mean NDCG@5** | **`0.989`** | Top-5 상위 추천 상품 순위 품질의 할인 누적 이득 |
-| **Overall Latency P50 / P95** | **`4,410ms / 6,143ms`** | LLM Vision Query Transformation 및 Reranker 전체 지연시간 |
+| **📦 Node 2: Retrieval & Filter** | **Candidate Pool Hit-Rate@10**<br>**Unfiltered Fallback Count** | **`98.9%`** (89/90)<br>**`0 건`** (0.0%) | Qdrant Named Vector + Dynamic Payload Filter 검색 시 Top-10 후보군 내 정답 포함률 |
+| **⭐ Node 3: LLM Reranker & Reasoner** | **Reranked Precision@1**<br>**Mean Reciprocal Rank (MRR@5)**<br>**Mean NDCG@5**<br>**Average LLM Rerank Score** | **`98.9%`** (89/90)<br>**`0.989`**<br>**`0.989`**<br>**`0.857`** | Candidate Top-10 중 Gemini Stylist가 쿼리/스타일 적합도 순위를 최적 재정렬하고 논리적 이유 생성 |
+
+---
 
 ### 🔍 4대 쿼리 그룹별 세부 성적 (Group-wise Precision)
 
-- 📝 **`[TEXT_KR]` (한국어 자연어 15개)**: Category **`100.0%`** | Subcategory **`93.3%`** | Color **`100.0%`** (P50: 3,522ms)
+- 📝 **`[TEXT_KR]` (한국어 자연어 15개)**: Category **`100.0%`** | Subcategory **`93.3%`** | Color **`100.0%`** (P50: 3,521ms)
 - 📝 **`[TEXT_EN]` (영문 자연어 15개)**: Category **`93.3%`** | Subcategory **`86.7%`** | Color **`93.3%`** (P50: 3,415ms)
 - 🖼️ **`[IMAGE]` (이미지 단독 30개)**: Category **`100.0%`** | Subcategory **`96.7%`** | Color **`90.0%`** (P50: 4,467ms)
-- 🎨 **`[MULTIMODAL]` (모호한 쿼리+이미지 30개)**: Category **`100.0%`** | Subcategory **`83.3%`** | Color **`70.0%`** (P50: 4,912ms)
+- 🎨 **`[MULTIMODAL]` (동적 쿼리+이미지 30개)**: Category **`96.7%`** | Subcategory **`90.0%`** | Color **`83.3%`** (P50: 4,525ms)
 
 ---
 
