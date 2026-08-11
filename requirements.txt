@@ -1,0 +1,13 @@
+kagglehub>=0.2.0
+kaggle>=2.0.0
+google-genai>=0.1.0
+qdrant-client>=1.7.0
+langgraph>=0.0.10
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pandas>=2.0.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+python-multipart>=0.0.9
+

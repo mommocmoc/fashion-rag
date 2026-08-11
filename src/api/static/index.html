@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FashionRAG — Multimodal AI Recommendation Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-icon">✨</div>
+                <div class="brand-text">
+                    <h1>FashionRAG</h1>
+                    <span class="badge">LangGraph Agent</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="chat-tab">
+                    <span class="icon">💬</span> 패션 추천 에이전트
+                </button>
+                <button class="nav-item" data-tab="eval-tab">
+                    <span class="icon">📊</span> Eval Harness 대시보드
+                </button>
+            </nav>
+
+            <div class="system-status-card">
+                <div class="status-header">
+                    <span class="status-dot green"></span>
+                    <span class="status-title">Qdrant Vector DB</span>
+                </div>
+                <div class="status-body">
+                    <div class="stat-row">
+                        <span>컬렉션:</span>
+                        <strong id="qdrant-collection">fashion_products</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span>인덱싱 상품:</span>
+                        <strong id="qdrant-count">44,424 개</strong>
+                    </div>
+
+                    <div class="stat-row">
+                        <span>임베딩:</span>
+                        <strong>Gemini Embedding 2</strong>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="sidebar-footer">
+                Dataset: <a href="https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small" target="_blank" rel="noopener">Kaggle Fashion Images</a> (CC0 1.0)
+            </footer>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- TAB 1: Fashion Recommendation Chat -->
+            <section id="chat-tab" class="tab-page active">
+                <header class="top-header">
+                    <div>
+                        <h2>멀티모달 패션 검색 & 에이전트 추천</h2>
+                        <p class="subtitle">자연어 쿼리 또는 패션 이미지 업로드로 스타일을 추천받으세요.</p>
+                    </div>
+                </header>
+
+                <div class="chat-layout">
+                    <!-- Chat & Recommendations Left Panel -->
+                    <div class="chat-feed-container">
+                        <div class="messages-list" id="messages-list">
+                            <!-- Welcome Message -->
+                            <div class="message system-msg">
+                                <div class="avatar">✨</div>
+                                <div class="msg-content">
+                                    <p>안녕하세요! <strong>FashionRAG AI 에이전트</strong>입니다.</p>
+                                    <p>입으실 계절, 스타일, 색상("가을에 어울리는 남성 네이비 셔츠")을 알려주시거나 이미지를 첨부해주세요!</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Input Box -->
+                        <form id="chat-form" class="chat-input-wrapper">
+                            <div class="image-preview-bar hidden" id="image-preview-bar">
+                                <img id="preview-img" src="" alt="Preview">
+                                <span class="preview-name" id="preview-name"></span>
+                                <button type="button" class="remove-img-btn" id="remove-img-btn">✕</button>
+                            </div>
+
+                            <div class="input-inner">
+                                <label class="upload-btn" title="이미지 첨부">
+                                    📸
+                                    <input type="file" id="image-file-input" accept="image/*" class="hidden">
+                                </label>
+                                <input type="text" id="query-input" placeholder="어떤 패션 스타일이나 아이템을 찾으시나요?" required autocomplete="off">
+                                <button type="submit" class="send-btn" id="send-btn">
+                                    <span>전송</span>
+                                    <span class="send-icon">➔</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right Panel: Agent Reasoning Trace -->
+                    <div class="reasoning-panel">
+                        <div class="panel-header">
+                            <h3>🤖 LangGraph 추론 스텝 Trace</h3>
+                            <span class="live-pill">LIVE LOG</span>
+                        </div>
+
+                        <div class="logs-timeline" id="logs-timeline">
+                            <div class="empty-logs">
+                                <p>💬 쿼리를 입력하면 LangGraph 에이전트의 <strong>Router $\rightarrow$ Search $\rightarrow$ Self-Correction Evaluator $\rightarrow$ Generator</strong> 추론 과정이 실시간 기록됩니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: Quantitative Eval Dashboard -->
+            <section id="eval-tab" class="tab-page">
+                <header class="top-header">
+                    <div>
+                        <h2>정량적 평가 (Eval Harness) 대시보드</h2>
+                        <p class="subtitle">벤치마크 쿼리셋 기반 RAG 파이프라인 Precision@1, MRR@5, NDCG@5 및 Latency P95 측정</p>
+                    </div>
+                    <button class="primary-btn" id="run-eval-btn">🚀 Eval 벤치마크 실행</button>
+                </header>
+
+                <div class="eval-metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon">🎯</div>
+                        <div class="metric-data">
+                            <span class="metric-label">Precision@1 정확도</span>
+                            <strong class="metric-value" id="metric-precision">-- %</strong>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">🏆</div>
+                        <div class="metric-data">
+                            <span class="metric-label">Mean Reciprocal Rank (MRR)</span>
+                            <strong class="metric-value" id="metric-mrr">--</strong>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">⭐</div>
+                        <div class="metric-data">
+                            <span class="metric-label">Mean NDCG@5 (순위 품질)</span>
+                            <strong class="metric-value" id="metric-ndcg">--</strong>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">⚡</div>
+                        <div class="metric-data">
+                            <span class="metric-label">Latency (P50 / P95)</span>
+                            <strong class="metric-value" id="metric-latency">-- ms</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <h3>벤치마크 테스트 결과 상세 (30개 Benchmark Query Set)</h3>
+                    <table class="eval-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>테스트 쿼리</th>
+                                <th>예상 카테고리</th>
+                                <th>검색 결과 Top1 아이템 (카테고리)</th>
+                                <th>MRR</th>
+                                <th>NDCG@5</th>
+                                <th>지연시간</th>
+                                <th>상태</th>
+                            </tr>
+                        </thead>
+                        <tbody id="eval-table-body">
+                            <tr>
+                                <td colspan="8" class="text-center">버튼을 눌러 평가를 실행하거나 이전 결과를 불러오세요.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

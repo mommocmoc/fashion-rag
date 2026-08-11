@@ -1,0 +1,3 @@
+"""
+FashionRAG Data Ingestion Package
+"""

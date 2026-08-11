@@ -1,0 +1,3 @@
+"""
+Gemini Multimodal Embedding Package
+"""
