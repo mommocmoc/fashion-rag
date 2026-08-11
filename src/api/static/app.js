@@ -70,10 +70,12 @@ document.addEventListener("DOMContentLoaded", () => {
     chatForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const queryText = queryInput.value.trim();
-        if (!queryText) return;
+        if (!queryText && !selectedImageFile) return;
+
+        const displayText = queryText || "📷 첨부한 이미지 기반 패션 추천 쿼리";
 
         // 1. Add User Message to UI
-        addUserMessage(queryText, selectedImageFile);
+        addUserMessage(displayText, selectedImageFile);
 
         const formData = new FormData();
         formData.append("query", queryText);
