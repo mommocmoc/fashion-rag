@@ -23,8 +23,9 @@ COPY src/ ./src/
 COPY eval/ ./eval/
 COPY AGENT.md BACKLOG.md README.md ./
 
-# Expose port 8000
-EXPOSE 8000
+# Default PORT to 8080 for GCP Cloud Run
+ENV PORT=8080
+EXPOSE 8080
 
-# Run FastAPI app with Uvicorn
-CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Run FastAPI app with Uvicorn dynamically binding to $PORT
+CMD ["sh", "-c", "uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

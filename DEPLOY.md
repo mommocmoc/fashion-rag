@@ -25,11 +25,13 @@ gcloud artifacts repositories create fashion-rag-repo \
 # 3. Docker 이미지 빌드 및 Cloud Build 전송
 gcloud builds submit --tag asia-northeast3-docker.pkg.dev/YOUR_GCP_PROJECT_ID/fashion-rag-repo/app:latest .
 
-# 4. Cloud Run 배포 (환경변수 포함)
+# 4. Cloud Run 배포 (PORT=8080 및 환경변수 포함)
 gcloud run deploy fashion-rag-service \
     --image=asia-northeast3-docker.pkg.dev/YOUR_GCP_PROJECT_ID/fashion-rag-repo/app:latest \
     --region=asia-northeast3 \
     --platform=managed \
+    --port=8080 \
+    --timeout=300s \
     --allow-unauthenticated \
     --set-env-vars="GEMINI_API_KEY=your_key,QDRANT_URL=https://your-cluster.cloud.qdrant.io:6333,QDRANT_API_KEY=your_qdrant_key"
 ```
